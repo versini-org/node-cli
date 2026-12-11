@@ -21,19 +21,19 @@
 		"@node-cli/biome-config": "workspace:*",
 		"@node-cli/comments": "workspace:*",
 		"@swc/cli": "0.8.2",
-		"@swc/core": "1.16.22",
-		"@types/node": "26.6.11",
+		"@swc/core": "1.16.30",
+		"@types/node": "26.6.12",
 		"barrelsby": "2.8.1",
 		"husky": "9.1.7",
-		"lint-staged": "17.6.3",
+		"lint-staged": "17.7.0",
 		"npm-check-updates": "23.1.1",
 		"npm-run-all2": "9.1.0",
 		"rimraf": "6.1.4",
-		"turbo": "2.11.13",
+		"turbo": "2.11.14",
 		"typescript": "6.0.3",
-		"vite": "8.4.1"
+		"vite": "8.4.2"
 	},
-	"packageManager": "pnpm@12.26.0",
+	"packageManager": "pnpm@12.29.0",
 	"engines": {
 		"node": ">=22"
 	}
