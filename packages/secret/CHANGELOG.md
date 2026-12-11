@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.16](https://github.com/versini-org/node-cli/compare/secret-v2.1.15...secret-v2.1.16) (2026-12-11)
+
+
+### Bug Fixes
+
+* bump non-breaking dependencies to latest ([#770](https://github.com/versini-org/node-cli/issues/770)) ([d372609](https://github.com/versini-org/node-cli/commit/d372609172d3952285709fb286251f0d1b542dd1))
+
 ## [2.1.15](https://github.com/versini-org/node-cli/compare/secret-v2.1.14...secret-v2.1.15) (2026-11-23)
 
 

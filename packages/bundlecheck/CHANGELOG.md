@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.18](https://github.com/versini-org/node-cli/compare/bundlecheck-v2.1.17...bundlecheck-v2.1.18) (2026-12-11)
+
+
+### Bug Fixes
+
+* bump non-breaking dependencies to latest ([#770](https://github.com/versini-org/node-cli/issues/770)) ([d372609](https://github.com/versini-org/node-cli/commit/d372609172d3952285709fb286251f0d1b542dd1))
+
 ## [2.1.17](https://github.com/versini-org/node-cli/compare/bundlecheck-v2.1.16...bundlecheck-v2.1.17) (2026-11-23)
 
 
