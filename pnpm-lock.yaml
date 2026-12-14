@@ -306,8 +306,8 @@ importers:
         specifier: 11.4.1
         version: 11.4.1
       glob:
-        specifier: 14.0.9
-        version: 14.0.9
+        specifier: 15.0.3
+        version: 15.0.3
       semver:
         specifier: 7.8.6
         version: 7.8.6
