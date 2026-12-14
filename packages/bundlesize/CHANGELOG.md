@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.3.8](https://github.com/versini-org/node-cli/compare/bundlesize-v5.3.7...bundlesize-v5.3.8) (2026-12-14)
+
+
+### Bug Fixes
+
+* **bundlesize:** bump glob to 15.0.3 ([#774](https://github.com/versini-org/node-cli/issues/774)) ([b115bd8](https://github.com/versini-org/node-cli/commit/b115bd81f7655fa595486b37fda1f3ce0de53e22))
+
 ## [5.3.7](https://github.com/versini-org/node-cli/compare/bundlesize-v5.3.6...bundlesize-v5.3.7) (2026-12-11)
 
 
