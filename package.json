@@ -17,7 +17,7 @@
 		"test:coverage": "turbo run test:coverage"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
+		"@biomejs/biome": "2.6.11",
 		"@node-cli/biome-config": "workspace:*",
 		"@node-cli/comments": "workspace:*",
 		"@swc/cli": "0.8.2",
@@ -28,10 +28,10 @@
 		"lint-staged": "17.7.0",
 		"npm-check-updates": "23.1.1",
 		"npm-run-all2": "9.1.0",
-		"rimraf": "6.1.4",
+		"rimraf": "6.1.5",
 		"turbo": "2.11.14",
 		"typescript": "6.0.3",
-		"vite": "8.4.2"
+		"vite": "8.4.3"
 	},
 	"packageManager": "pnpm@12.29.0",
 	"engines": {
