@@ -23,6 +23,10 @@ export const config: Configuration = parser({
 			command: "timer 1m42s",
 			comment: "## Start a timer for 1 minute and 42 seconds",
 		},
+		{
+			command: 'timer 25m --message "Take a break!"',
+			comment: "## Start a 25-minute timer that ends with a custom message",
+		},
 	],
 	flags: {
 		banner: {
@@ -41,6 +45,12 @@ export const config: Configuration = parser({
 			shortFlag: "h",
 			description: "Display help instructions",
 			type: "boolean",
+		},
+		message: {
+			shortFlag: "m",
+			default: defaultFlags.message,
+			description: "Text displayed when the timer is done",
+			type: "string",
 		},
 		notification: {
 			shortFlag: "n",
