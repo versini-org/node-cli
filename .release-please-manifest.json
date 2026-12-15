@@ -10,7 +10,7 @@
 	"packages/search": "4.1.8",
 	"packages/secret": "2.1.16",
 	"packages/static-server": "4.1.29",
-	"packages/timer": "2.2.5",
+	"packages/timer": "2.3.0",
 	"packages/utilities": "2.1.4",
 	"packages/npmrc": "2.1.6",
 	"packages/comments": "1.1.10"

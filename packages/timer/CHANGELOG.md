@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/versini-org/node-cli/compare/timer-v2.2.5...timer-v2.3.0) (2026-12-15)
+
+
+### Features
+
+* **timer:** let users customize the message shown when the timer ends ([#776](https://github.com/versini-org/node-cli/issues/776)) ([93b5916](https://github.com/versini-org/node-cli/commit/93b59162f2db8f638f277a1e544d77dfee4a3f51))
+
 ## [2.2.5](https://github.com/versini-org/node-cli/compare/timer-v2.2.4...timer-v2.2.5) (2026-11-04)
 
 
