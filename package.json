@@ -21,7 +21,7 @@
 		"@node-cli/biome-config": "workspace:*",
 		"@node-cli/comments": "workspace:*",
 		"@swc/cli": "0.8.2",
-		"@swc/core": "1.16.30",
+		"@swc/core": "1.16.31",
 		"@types/node": "26.6.12",
 		"barrelsby": "2.8.1",
 		"husky": "9.1.7",
@@ -31,7 +31,7 @@
 		"rimraf": "6.1.5",
 		"turbo": "2.11.14",
 		"typescript": "6.0.3",
-		"vite": "8.4.3"
+		"vite": "8.4.4"
 	},
 	"packageManager": "pnpm@12.29.0",
 	"engines": {
