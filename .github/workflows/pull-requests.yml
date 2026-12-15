@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       # Node 25 and later no longer ship corepack.
       - name: Setup PNPM
-        uses: pnpm/action-setup@v6.1.0 # not @v6: that tag predates pnpm 12 support (pnpm/action-setup#289)
+        uses: pnpm/action-setup@v6
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v6
         with:
