@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   # Every package declares `engines.node: ">=22"`, so CI runs on that floor,
   # on the current LTS and on the newest one. Adding or dropping a version is
