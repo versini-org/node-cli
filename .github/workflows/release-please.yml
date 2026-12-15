@@ -10,10 +10,6 @@ permissions:
   pull-requests: write
   id-token: write # Required for OIDC
 
-env:
-  COREPACK_ENABLE_STRICT: 0
-  COREPACK_INTEGRITY_KEYS: 0
-
 jobs:
   release-please:
     runs-on: ubuntu-latest
@@ -27,17 +23,20 @@ jobs:
         if: ${{ steps.release.outputs.releases_created }}
         uses: actions/checkout@v7
 
+      - name: Setup PNPM
+        if: ${{ steps.release.outputs.releases_created }}
+        uses: pnpm/action-setup@v6.1.0 # not @v6: that tag predates pnpm 12 support (pnpm/action-setup#289)
+
       - name: Setup Node
         uses: actions/setup-node@v6
         if: ${{ steps.release.outputs.releases_created }}
         with:
-          node-version: 24.x
+          node-version: 26.x
           registry-url: "https://registry.npmjs.org"
 
       - name: Build Packages
         if: ${{ steps.release.outputs.releases_created }}
         run: |
-          corepack enable
           pnpm install
           pnpm turbo run build
 
