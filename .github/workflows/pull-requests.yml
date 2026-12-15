@@ -4,26 +4,42 @@ on:
   pull_request:
     branches: [main]
 
-env:
-  COREPACK_ENABLE_STRICT: 0
-  COREPACK_INTEGRITY_KEYS: 0
+permissions:
+  contents: read
 
 jobs:
-  inspect:
+  # Every package declares `engines.node: ">=22"`, so CI runs on that floor,
+  # on the current LTS and on the newest one. Adding or dropping a version is
+  # an edit to this list only: the required check is the `inspect` job below,
+  # whose name never carries a version.
+  test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [24.x]
+        node-version: [22.x, 24.x, 26.x]
 
     steps:
       - uses: actions/checkout@v7
+      # Node 25 and later no longer ship corepack.
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v6
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node-version }}
       - run: |
-          corepack enable
           pnpm install
           pnpm turbo run build
           pnpm turbo run lint
           pnpm turbo run test:coverage
+
+  # The one required check. It passes only when every Node version above
+  # passed; a failed, cancelled or skipped leg fails it.
+  inspect:
+    needs: test
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every Node version passed
+        run: test "${{ needs.test.result }}" = "success"
