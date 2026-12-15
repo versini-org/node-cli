@@ -24,6 +24,12 @@ Start a timer for 1 minute and 42 seconds
 > timer 1m42s
 ```
 
+Start a 25-minute timer that ends with a custom message instead of "Time's up!"
+
+```sh
+> timer 25m --message "Take a break!"
+```
+
 Get help
 
 ```sh

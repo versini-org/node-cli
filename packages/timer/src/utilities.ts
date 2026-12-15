@@ -1,6 +1,7 @@
 import { Logger, Spinner } from "@node-cli/logger";
 import moment, { Duration } from "moment";
 
+import { defaultFlags } from "./defaults.js";
 import { notify } from "./notify.js";
 import { Configuration } from "./parse.js";
 
@@ -92,7 +93,8 @@ export class Timer {
 
 			// kill the spinner when the timer is done.
 			setTimeout(async () => {
-				const message = "Time's up!";
+				// an empty --message would leave a blank line and a blank notification.
+				const message = this.config.flags.message || defaultFlags.message;
 				clearInterval(timer);
 				this.printRemainingTime(message);
 				spinner.stop();
