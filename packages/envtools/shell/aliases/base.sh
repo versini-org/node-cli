@@ -16,8 +16,6 @@ alias maek='make'
 alias grpe='grep'
 
 # misc shortcuts
-alias sudo='sudo -E'
-alias sds='sudo su -'
 alias tailf='tail -f'
 alias grep='grep --color'
 
@@ -28,11 +26,6 @@ fi
 
 # sort environment aliases output
 alias env='env | sort'
-
-# Shortcut to some default paths
-alias desk='cd $HOME/Desktop; tit "~/Desktop"'
-alias down='cd $HOME/Downloads; tit "~/Downloads"'
-alias dow='down'
 
 if isMac; then
 	# shellcheck source=/dev/null
