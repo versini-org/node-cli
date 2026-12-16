@@ -65,7 +65,18 @@ Sessions usually run in their own worktree under `.claude/worktrees/`, while the
    - **A non-default branch with commits there, and no uncommitted changes:** offer push-and-PR-only mode (section 1a) for that branch.
    - **A non-default branch with uncommitted changes there:** describe both (the branch and its commits, the changed files) and ask the user what they want. Do not guess which changes belong to which work.
    - **Nothing there either:** reply `Nothing to be done.` and stop.
-4. Never change the main checkout: no stage, stash, restore, reset, checkout, switch or commit there. It belongs to the user. After the PR is opened, tell the user their main checkout still holds the original edits, and give the command to discard them once they no longer need them: `git -C <main-checkout> restore <files>` (plus removing any untracked files that were copied).
+4. Never change the main checkout: no stage, stash, restore, reset, checkout, switch or commit there. It belongs to the user.
+5. When you copied changes out of the main checkout, the originals are still there after the PR opens, and later they look like unsaved work. End your final message with this block, as the very last thing, with nothing after it. Never put it in a recap or a list of notes:
+
+   ````md
+   **Your move:** discard the copied changes from your main checkout. They are saved on `<branch>` ([PR #<number>](<pr-url>)), so the copies in `<main-checkout>` are now duplicates and will confuse you later.
+
+   ```bash
+   git -C <main-checkout> restore <file> <file> …
+   ```
+   ````
+
+   Name every copied file. Add one `rm <absolute-path>` line to that code block for each untracked file you copied. Skip this block only in push-and-PR-only mode, where nothing was copied.
 
 ### 2) Infer the intent of the change
 
