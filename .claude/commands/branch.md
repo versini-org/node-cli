@@ -1,6 +1,6 @@
 ---
 description: Analyze current git changes, infer intent, create a branch, commit, and open a PR if possible
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git checkout:*), Bash(git switch:*), Bash(git add:*), Bash(git commit:*), Bash(git rev-parse:*), Bash(git log:*), Bash(gh auth status:*), Bash(gh pr create:*), Bash(which gh:*), Bash(pwd:*), Bash(sed:*), Bash(tr:*)
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git checkout:*), Bash(git switch:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git log:*), Bash(git symbolic-ref:*), Bash(git worktree list:*), Bash(git apply:*), Bash(gh auth status:*), Bash(gh pr create:*), Bash(gh pr list:*), Bash(which gh:*), Bash(pwd:*), Bash(sed:*), Bash(tr:*)
 argument-hint: [optional-component-scope]
 ---
 
@@ -8,6 +8,7 @@ argument-hint: [optional-component-scope]
 
 - Working directory: !`pwd`
 - Current branch: !`git branch --show-current`
+- Default branch: !`git symbolic-ref --short refs/remotes/origin/HEAD`
 - Git status: !`git status --short`
 - Diff summary: !`git diff --stat && echo "\n--- STAGED ---\n" && git diff --cached --stat`
 - Full unstaged diff: !`git diff`
@@ -20,18 +21,51 @@ You are running the `/branch` workflow.
 
 Your job is to inspect the current repository changes and then do the following carefully and in order.
 
-### 1) Bail out if there is nothing to do
+### 1) Decide what mode you are in
 
-First determine whether there are meaningful tracked changes to commit.
+First determine whether there are meaningful tracked changes (staged + unstaged) to commit.
 
-Check both unstaged and staged changes. If there are no changes, stop immediately and reply with something like:
+**If there ARE changes:** continue with the normal flow in sections 2 through 9 below.
 
-`Nothing to be done.`
+**If there are NO changes,** check these cases in order and act on the first one that applies:
 
-Do not create a branch.
-Do not stage anything.
-Do not commit anything.
-Do not attempt to create a PR.
+1. **The current branch has work of its own:** it is not the default branch, and `git log origin/<default-branch>..HEAD --oneline` is not empty. Use push-and-PR-only mode (section 1a) for the current branch.
+2. **This session runs in a worktree and the main checkout has work:** see section 1b.
+3. **Otherwise** stop immediately and reply:
+
+   `Nothing to be done.`
+
+   Do not create a branch. Do not stage, commit or push anything. Do not create a PR.
+
+### 1a) Push-and-PR-only mode
+
+Used when there is nothing to commit, but a branch has commits that are not on the default branch. The goal is to make sure those commits are pushed and a PR exists. Never create a branch or a commit in this mode, and never switch branches: branches are shared by every worktree, so `<branch>` can be pushed from here even when another checkout has it checked out.
+
+1. Determine the push state of `<branch>`:
+   - `git rev-parse --abbrev-ref --symbolic-full-name '<branch>@{u}'` fails → never pushed.
+   - `git rev-list --left-right --count '<branch>@{u}...<branch>'` shows an ahead count above 0 → unpushed commits.
+   - Otherwise it is up to date with the remote.
+2. Check for an open PR: `gh pr list --head <branch> --state open --json number,url,title`. If one exists and the branch is up to date, report its URL and title and stop. Never open a duplicate.
+3. If no PR exists, draft the title and body with the rules of sections 2 through 5, but infer the intent from the branch's commits, not from a working-tree diff: `git log origin/<default-branch>..<branch> --oneline`, plus `git diff origin/<default-branch>...<branch> --stat` if needed.
+4. Show the concise plan from section 7 (no branch-creation line: the branch exists) and what will be pushed. Wait for confirmation.
+5. Push: `git push -u origin <branch>` when never pushed, `git push origin <branch>` when ahead, nothing when up to date.
+6. Create the PR with `gh pr create --head <branch>` as in section 9, or report the existing one.
+
+### 1b) Work left in the main checkout
+
+Sessions usually run in their own worktree under `.claude/worktrees/`, while the user may have edited files in the repo's main checkout. A worktree does not see those edits, so look there before saying there is nothing to do.
+
+1. Find out whether this is a worktree: compare `git rev-parse --path-format=absolute --git-dir` with `git rev-parse --path-format=absolute --git-common-dir`. If they are equal, this IS the main checkout: reply `Nothing to be done.` and stop.
+2. The main checkout's path is the first `worktree` line of `git worktree list --porcelain`. Read its state, and only read it:
+   - `git -C <main-checkout> status --short --branch`
+   - `git -C <main-checkout> branch --show-current`
+   - if that branch is not the default branch: `git log origin/<default-branch>..<that-branch> --oneline`
+3. Act on what you found:
+   - **Uncommitted changes there, on the default branch:** list the files and ask whether to bring them into this worktree. On yes, run `git -C <main-checkout> diff HEAD --binary | git apply --3way`, copy each untracked file that clearly belongs to the change (list them in the question, so the user decides), then continue with sections 2 through 9 here. If `git apply` fails or leaves conflicts, stop and report: never hand-merge.
+   - **A non-default branch with commits there, and no uncommitted changes:** offer push-and-PR-only mode (section 1a) for that branch.
+   - **A non-default branch with uncommitted changes there:** describe both (the branch and its commits, the changed files) and ask the user what they want. Do not guess which changes belong to which work.
+   - **Nothing there either:** reply `Nothing to be done.` and stop.
+4. Never change the main checkout: no stage, stash, restore, reset, checkout, switch or commit there. It belongs to the user. After the PR is opened, tell the user their main checkout still holds the original edits, and give the command to discard them once they no longer need them: `git -C <main-checkout> restore <files>` (plus removing any untracked files that were copied).
 
 ### 2) Infer the intent of the change
 
@@ -197,7 +231,8 @@ If `gh` is unavailable, unauthenticated, or PR creation fails, do not keep retry
 
 - Be conservative. If intent is ambiguous, ask one concise clarification question rather than guessing.
 - When drafting the PR title, NEVER describe the implementation mechanism. Always describe the consumer-visible outcome. This is the single most important quality of a good PR title. If you find yourself writing words like "refactor", "replace", "migrate", "update X to use Y", or "change implementation of", stop and reframe from the consumer's point of view.
-- Do not create a branch, commit, or PR when there are no changes.
+- Do not create a branch, commit, or PR when there are no changes. The only exceptions are sections 1a (push an existing branch and open its PR, without a new branch or commit) and 1b (bring the main checkout's changes into this worktree first, then follow the normal flow).
+- Never write to the main checkout from a worktree session. Read its state with `git -C`; copy changes out of it, never into it.
 - Do not invent scope names that are not supported by the diff or user input.
 - If both staged and unstaged changes exist, treat the full working tree as the candidate change set unless the user indicates otherwise.
 - If there are untracked files, include them only if they are clearly part of the intended change.
