@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.1](https://github.com/versini-org/node-cli/compare/envtools-v5.0.0...envtools-v5.0.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **envtools:** stop sudo from carrying the user's environment on Linux ([#785](https://github.com/versini-org/node-cli/issues/785)) ([b0f5c5e](https://github.com/versini-org/node-cli/commit/b0f5c5e6f6062e15bc34121cbf30c85cf7382ac3))
+
 ## [5.0.0](https://github.com/versini-org/node-cli/compare/envtools-v4.4.2...envtools-v5.0.0) (2026-07-21)
 
 
