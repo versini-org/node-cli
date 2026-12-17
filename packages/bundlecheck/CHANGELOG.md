@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.19](https://github.com/versini-org/node-cli/compare/bundlecheck-v2.1.18...bundlecheck-v2.1.19) (2026-12-17)
+
+
+### Bug Fixes
+
+* **bundlecheck:** name the real exports when a requested export does not exist ([#788](https://github.com/versini-org/node-cli/issues/788)) ([ae30f9c](https://github.com/versini-org/node-cli/commit/ae30f9cbad8972daaaba6d43325c1aac30317b99))
+
 ## [2.1.18](https://github.com/versini-org/node-cli/compare/bundlecheck-v2.1.17...bundlecheck-v2.1.18) (2026-12-11)
 
 
