@@ -12,7 +12,11 @@ import {
 	EXTERNAL_SUBPATHS,
 } from "./defaults.js";
 import { getNamedExports } from "./exports.js";
-import { getMissingExportError } from "./missing-exports.js";
+import {
+	ENTRY_FILE_NAME,
+	getMissingExportError,
+	isEsbuildBuildFailure,
+} from "./missing-exports.js";
 
 const gzipAsync = promisify(zlib.gzip);
 
@@ -286,21 +290,6 @@ function generateEntryContent(options: EntryContentOptions): string {
 
 	// Default: import everything from main entry.
 	return `import * as pkg from "${packageName}";\nexport default pkg;\n`;
-}
-
-/**
- * Check if an error is an esbuild BuildFailure. BuildFailure has an `errors`
- * array with structured error objects.
- */
-function isEsbuildBuildFailure(
-	error: unknown,
-): error is { errors: Array<{ text: string; location?: unknown }> } {
-	return (
-		typeof error === "object" &&
-		error !== null &&
-		"errors" in error &&
-		Array.isArray((error as { errors: unknown }).errors)
-	);
 }
 
 /**
@@ -827,7 +816,7 @@ export async function checkBundleSize(
 			allSubpaths,
 			exportToSubpath,
 		});
-		const entryFile = path.join(tmpDir, "entry.js");
+		const entryFile = path.join(tmpDir, ENTRY_FILE_NAME);
 		fs.writeFileSync(entryFile, entryContent);
 
 		/**
@@ -861,6 +850,8 @@ export async function checkBundleSize(
 		 */
 		const commonBuildOptions = {
 			entryPoints: [entryFile],
+			// Errors then name files relative to tmpDir, e.g. "entry.js".
+			absWorkingDir: tmpDir,
 			bundle: true,
 			write: false as const,
 			format: "esm" as const,
@@ -945,9 +936,7 @@ export async function checkBundleSize(
 			const missingExportError = await getMissingExportError({
 				error,
 				requestedExports: exports,
-				importPath: resolvedSubpath
-					? `${packageName}/${resolvedSubpath}`
-					: packageName,
+				tmpDir,
 				platform,
 				external: esbuildExternals,
 				target,

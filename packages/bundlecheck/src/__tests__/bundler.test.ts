@@ -1316,7 +1316,11 @@ describe("checkBundleSize", () => {
 			const error = Object.assign(new Error("Build failed"), {
 				errors: [
 					{
-						text: 'No matching export in "/tmp/x/node_modules/test-package/dist/index.js" for import "uuidv4"',
+						text: 'No matching export in "node_modules/test-package/dist/index.js" for import "uuidv4"',
+						location: {
+							file: "entry.js",
+							lineText: 'import { uuidv4 } from "test-package";',
+						},
 					},
 				],
 			});
@@ -1341,6 +1345,11 @@ describe("checkBundleSize", () => {
 			).rejects.toThrow(
 				'test-package has no export named "uuidv4". Available exports: v4.',
 			);
+
+			// Both builds run from the temp dir, so esbuild reports "entry.js".
+			const [[mainBuild], [listingBuild]] = vi.mocked(esbuild.build).mock.calls;
+			expect(mainBuild?.absWorkingDir).toBe(listingBuild?.absWorkingDir);
+			expect(mainBuild?.absWorkingDir).toMatch(/bundlecheck-/);
 		});
 
 		it("should still auto-detect node when engines.node is present and no browser framework deps", async () => {
