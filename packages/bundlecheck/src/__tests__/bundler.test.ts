@@ -10,7 +10,7 @@ import {
 	parsePackageSpecifier,
 } from "../bundler.js";
 
-// Mock modules
+// Mock modules.
 vi.mock("node:child_process");
 vi.mock("node:fs");
 vi.mock("node:os");
@@ -196,17 +196,17 @@ describe("checkBundleSize", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 
-		// Mock os.tmpdir
+		// Mock os.tmpdir.
 		vi.mocked(os.tmpdir).mockReturnValue("/tmp");
 
-		// Mock fs functions
+		// Mock fs functions.
 		vi.mocked(fs.mkdirSync).mockReturnValue(undefined);
 		vi.mocked(fs.writeFileSync).mockReturnValue(undefined);
 		vi.mocked(fs.rmSync).mockReturnValue(undefined);
 		vi.mocked(fs.existsSync).mockReturnValue(true);
 		vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify(mockPackageJson));
 
-		// Mock execSync - first call checks pnpm, subsequent calls install packages
+		// Mock execSync - first call checks pnpm, subsequent calls install packages.
 		vi.mocked(execSync).mockImplementation((cmd: string) => {
 			if (cmd === "pnpm --version") {
 				return Buffer.from("8.0.0");
@@ -214,7 +214,7 @@ describe("checkBundleSize", () => {
 			return Buffer.from("");
 		});
 
-		// Mock esbuild
+		// Mock esbuild.
 		vi.mocked(esbuild.build).mockResolvedValue({
 			outputFiles: [
 				{
@@ -230,7 +230,7 @@ describe("checkBundleSize", () => {
 			mangleCache: {},
 		});
 
-		// Ensure Date.now returns consistent value for temp dir
+		// Ensure Date.now returns consistent value for temp dir.
 		vi.spyOn(Date, "now").mockReturnValue(12345);
 	});
 
@@ -250,7 +250,10 @@ describe("checkBundleSize", () => {
 		});
 		expect(result.rawSize).toBeGreaterThan(0);
 		expect(result.gzipSize).toBeGreaterThan(0);
-		// react and react-dom are NOT external since the package doesn't have them as dependencies
+		/**
+		 * react and react-dom are NOT external since the package doesn't have them as
+		 * dependencies.
+		 */
 		expect(result.externals).not.toContain("react");
 		expect(result.externals).not.toContain("react-dom");
 	});
@@ -270,10 +273,13 @@ describe("checkBundleSize", () => {
 			additionalExternals: ["lodash", "dayjs"],
 		});
 
-		// react and react-dom are NOT external since the package doesn't have them as dependencies
+		/**
+		 * react and react-dom are NOT external since the package doesn't have them as
+		 * dependencies.
+		 */
 		expect(result.externals).not.toContain("react");
 		expect(result.externals).not.toContain("react-dom");
-		// Additional externals are added
+		// Additional externals are added.
 		expect(result.externals).toContain("lodash");
 		expect(result.externals).toContain("dayjs");
 	});
@@ -283,7 +289,10 @@ describe("checkBundleSize", () => {
 			packageName: "react",
 		});
 
-		// When checking react, it should never be external (even if it were somehow in deps)
+		/**
+		 * When checking react, it should never be external (even if it were somehow
+		 * in deps).
+		 */
 		expect(result.externals).not.toContain("react");
 	});
 
@@ -302,7 +311,7 @@ describe("checkBundleSize", () => {
 			packageName: "test-package",
 		});
 
-		// react and react-dom ARE external since they're in peerDependencies
+		// react and react-dom ARE external since they're in peerDependencies.
 		expect(result.externals).toContain("react");
 		expect(result.externals).toContain("react-dom");
 	});
@@ -322,9 +331,9 @@ describe("checkBundleSize", () => {
 			packageName: "test-package",
 		});
 
-		// react IS external since it's in dependencies
+		// react IS external since it's in dependencies.
 		expect(result.externals).toContain("react");
-		// react-dom is NOT external since it's not in dependencies
+		// react-dom is NOT external since it's not in dependencies.
 		expect(result.externals).not.toContain("react-dom");
 	});
 
@@ -361,7 +370,7 @@ describe("checkBundleSize", () => {
 		});
 
 		expect(result.dependencies).toContain("react");
-		// react should be external since it's in peerDependencies
+		// react should be external since it's in peerDependencies.
 		expect(result.externals).toContain("react");
 	});
 
@@ -388,7 +397,7 @@ describe("checkBundleSize", () => {
 			registry: "https://registry.example.com",
 		});
 
-		// Verify execSync was called with the registry flag
+		// Verify execSync was called with the registry flag.
 		const execCalls = vi.mocked(execSync).mock.calls;
 		const installCall = execCalls.find(
 			(call) => typeof call[0] === "string" && call[0].includes("--registry"),
@@ -454,15 +463,15 @@ describe("checkBundleSize", () => {
 	});
 
 	it("should fallback to npm when pnpm is not available", async () => {
-		// Reset the module-level usePnpm cache by clearing all mocks first
+		// Reset the module-level usePnpm cache by clearing all mocks first.
 		vi.resetModules();
 
-		// Re-import after resetting modules
+		// Re-import after resetting modules.
 		const { checkBundleSize: freshCheckBundleSize } = await import(
 			"../bundler.js"
 		);
 
-		// Mock execSync to throw for pnpm --version
+		// Mock execSync to throw for pnpm --version.
 		vi.mocked(execSync).mockImplementation((cmd: string) => {
 			if (cmd === "pnpm --version") {
 				throw new Error("pnpm not found");
@@ -472,7 +481,7 @@ describe("checkBundleSize", () => {
 
 		await freshCheckBundleSize({ packageName: "test-package" });
 
-		// Should have called npm install
+		// Should have called npm install.
 		expect(execSync).toHaveBeenCalledWith(
 			expect.stringContaining("npm install"),
 			expect.any(Object),
@@ -519,7 +528,7 @@ describe("checkBundleSize", () => {
 			packageName: "@scope/pkg",
 		});
 
-		// Should bundle all subpaths when no main entry
+		// Should bundle all subpaths when no main entry.
 		expect(result).toBeDefined();
 	});
 
@@ -592,7 +601,7 @@ describe("checkBundleSize", () => {
 			exports: ["HeaderComponent", "FooterComponent"],
 		});
 
-		// Should show multiple subpaths in the name
+		// Should show multiple subpaths in the name.
 		expect(result.packageName).toContain("{");
 		expect(result.packageName).toContain("footer");
 		expect(result.packageName).toContain("header");
@@ -650,7 +659,7 @@ describe("checkBundleSize", () => {
 			exports: ["NonExistentComponent"],
 		});
 
-		// Should fall back to bundling all subpaths
+		// Should fall back to bundling all subpaths.
 		expect(result).toBeDefined();
 	});
 
@@ -860,7 +869,7 @@ describe("checkBundleSize", () => {
 		});
 		vi.mocked(fs.existsSync).mockImplementation((filePath) => {
 			const pathStr = filePath.toString();
-			// Package.json exists, but utils.d.ts doesn't
+			// Package.json exists, but utils.d.ts doesn't.
 			return pathStr.includes("package.json");
 		});
 
@@ -889,7 +898,7 @@ describe("checkBundleSize", () => {
 					},
 				});
 			}
-			// Both files export the same component (edge case)
+			// Both files export the same component (edge case).
 			return "export declare const SharedComponent: any;";
 		});
 
@@ -898,7 +907,7 @@ describe("checkBundleSize", () => {
 			exports: ["SharedComponent"],
 		});
 
-		// Should find it in the first subpath and skip subsequent ones
+		// Should find it in the first subpath and skip subsequent ones.
 		expect(result.packageName).toBe("@scope/pkg/header");
 	});
 
@@ -909,7 +918,7 @@ describe("checkBundleSize", () => {
 				return JSON.stringify({
 					name: "@scope/pkg",
 					version: "1.0.0",
-					// No main entry - only subpaths
+					// No main entry - only subpaths.
 					exports: {
 						"./package.json": "./package.json",
 						"./utils": {
@@ -1230,8 +1239,10 @@ describe("checkBundleSize", () => {
 				}),
 			);
 
-			// First call (browser) fails with unresolved Node.js built-ins.
-			// Second call (node) succeeds.
+			/**
+			 * First call (browser) fails with unresolved Node.js built-ins. Second call
+			 * (node) succeeds.
+			 */
 			let callCount = 0;
 			vi.mocked(esbuild.build).mockImplementation(async (options) => {
 				callCount++;
@@ -1299,6 +1310,46 @@ describe("checkBundleSize", () => {
 					platform: "browser",
 				}),
 			).rejects.toThrow("Build failed");
+		});
+
+		it("should name the real exports when a requested export does not exist", async () => {
+			const error = Object.assign(new Error("Build failed"), {
+				errors: [
+					{
+						text: 'No matching export in "node_modules/test-package/dist/index.js" for import "uuidv4"',
+						location: {
+							file: "entry.js",
+							lineText: 'import { uuidv4 } from "test-package";',
+						},
+					},
+				],
+			});
+			vi.mocked(esbuild.build)
+				.mockRejectedValueOnce(error)
+				.mockResolvedValueOnce({
+					outputFiles: [],
+					errors: [],
+					warnings: [],
+					metafile: {
+						inputs: {},
+						outputs: { "stdin.js": { exports: ["v4"] } },
+					},
+					mangleCache: {},
+				} as unknown as esbuild.BuildResult<{ write: false; metafile: true }>);
+
+			await expect(
+				checkBundleSize({
+					packageName: "test-package",
+					exports: ["uuidv4"],
+				}),
+			).rejects.toThrow(
+				'test-package has no export named "uuidv4". Available exports: v4.',
+			);
+
+			// Both builds run from the temp dir, so esbuild reports "entry.js".
+			const [[mainBuild], [listingBuild]] = vi.mocked(esbuild.build).mock.calls;
+			expect(mainBuild?.absWorkingDir).toBe(listingBuild?.absWorkingDir);
+			expect(mainBuild?.absWorkingDir).toMatch(/bundlecheck-/);
 		});
 
 		it("should still auto-detect node when engines.node is present and no browser framework deps", async () => {

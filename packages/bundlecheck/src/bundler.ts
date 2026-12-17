@@ -12,6 +12,11 @@ import {
 	EXTERNAL_SUBPATHS,
 } from "./defaults.js";
 import { getNamedExports } from "./exports.js";
+import {
+	ENTRY_FILE_NAME,
+	getMissingExportError,
+	isEsbuildBuildFailure,
+} from "./missing-exports.js";
 
 const gzipAsync = promisify(zlib.gzip);
 
@@ -288,21 +293,6 @@ function generateEntryContent(options: EntryContentOptions): string {
 }
 
 /**
- * Check if an error is an esbuild BuildFailure. BuildFailure has an `errors`
- * array with structured error objects.
- */
-function isEsbuildBuildFailure(
-	error: unknown,
-): error is { errors: Array<{ text: string; location?: unknown }> } {
-	return (
-		typeof error === "object" &&
-		error !== null &&
-		"errors" in error &&
-		Array.isArray((error as { errors: unknown }).errors)
-	);
-}
-
-/**
  * Extract unresolved module paths from an esbuild BuildFailure error. Returns
  * an object indicating which react-related modules failed to resolve.
  *
@@ -313,9 +303,9 @@ function isEsbuildBuildFailure(
  *
  */
 /**
- * Node.js built-in modules that indicate a package is meant for Node.js.
- * When these fail to resolve during browser bundling, we auto-retry with
- * platform: "node".
+ * Node.js built-in modules that indicate a package is meant for Node.js. When
+ * these fail to resolve during browser bundling, we auto-retry with platform:
+ * "node".
  */
 const NODE_BUILTIN_MODULES = new Set([
 	"assert",
@@ -368,7 +358,8 @@ function parseUnresolvedModules(error: unknown): {
 	const resolveErrorPattern = /Could not resolve ["']([^"']+)["']/;
 
 	/**
-	 * Check if a module path is a Node.js built-in (with or without "node:" prefix).
+	 * Check if a module path is a Node.js built-in (with or without "node:"
+	 * prefix).
 	 */
 	const isNodeBuiltin = (modulePath: string): boolean => {
 		const withoutPrefix = modulePath.startsWith("node:")
@@ -744,9 +735,9 @@ export async function checkBundleSize(
 			/**
 			 * Package specifies node engine without browser - potentially a Node.js
 			 * package. However, many browser packages also specify engines.node for
-			 * build tooling or SSR compatibility (e.g., @clerk/clerk-react). Check
-			 * if the package has browser-framework dependencies which indicate it's
-			 * a browser package despite having engines.node.
+			 * build tooling or SSR compatibility (e.g., @clerk/clerk-react). Check if
+			 * the package has browser-framework dependencies which indicate it's a
+			 * browser package despite having engines.node.
 			 */
 			const allDepNames = [
 				...Object.keys(pkgInfo.dependencies),
@@ -825,7 +816,7 @@ export async function checkBundleSize(
 			allSubpaths,
 			exportToSubpath,
 		});
-		const entryFile = path.join(tmpDir, "entry.js");
+		const entryFile = path.join(tmpDir, ENTRY_FILE_NAME);
 		fs.writeFileSync(entryFile, entryContent);
 
 		/**
@@ -853,12 +844,14 @@ export async function checkBundleSize(
 		 * dependency.
 		 */
 		/**
-		 * Common esbuild options shared across all build attempts.
-		 * Native .node addons cannot be bundled by esbuild, so we treat them
-		 * as empty files to avoid loader errors.
+		 * Common esbuild options shared across all build attempts. Native .node
+		 * addons cannot be bundled by esbuild, so we treat them as empty files to
+		 * avoid loader errors.
 		 */
 		const commonBuildOptions = {
 			entryPoints: [entryFile],
+			// Errors then name files relative to tmpDir, e.g. "entry.js".
+			absWorkingDir: tmpDir,
 			bundle: true,
 			write: false as const,
 			format: "esm" as const,
@@ -871,65 +864,84 @@ export async function checkBundleSize(
 
 		let result: esbuild.BuildResult<{ write: false; metafile: true }>;
 		try {
-			result = await esbuild.build({
-				...commonBuildOptions,
-				platform,
-				external: esbuildExternals,
-				logLevel: "silent", // Suppress errors on first attempt (will retry if needed)
-			});
-		} catch (error) {
-			/**
-			 * Parse unresolved module errors using esbuild's structured error format.
-			 * This handles packages that don't properly declare react as a peer
-			 * dependency, and Node.js packages incorrectly bundled for the browser.
-			 */
-			const {
-				hasUnresolvedReact,
-				hasUnresolvedReactDom,
-				hasUnresolvedNodeBuiltins,
-			} = parseUnresolvedModules(error);
-
-			if (
-				hasUnresolvedNodeBuiltins &&
-				platform === "browser" &&
-				!explicitPlatform
-			) {
-				/**
-				 * Node.js built-in modules failed to resolve during browser bundling.
-				 * This means the package is a Node.js package that wasn't detected by
-				 * the engines-based auto-detection. Retry with platform: "node".
-				 */
-				platform = "node";
+			try {
 				result = await esbuild.build({
 					...commonBuildOptions,
 					platform,
 					external: esbuildExternals,
+					logLevel: "silent", // Suppress errors on first attempt (will retry if needed)
 				});
-			} else if (!noExternal && (hasUnresolvedReact || hasUnresolvedReactDom)) {
-				// Auto-add react and/or react-dom to externals and retry.
-				const autoExternals: string[] = [];
-				if (hasUnresolvedReact && !externals.includes("react")) {
-					autoExternals.push("react");
-				}
-				if (hasUnresolvedReactDom && !externals.includes("react-dom")) {
-					autoExternals.push("react-dom");
-				}
+			} catch (error) {
+				/**
+				 * Parse unresolved module errors using esbuild's structured error format.
+				 * This handles packages that don't properly declare react as a peer
+				 * dependency, and Node.js packages incorrectly bundled for the browser.
+				 */
+				const {
+					hasUnresolvedReact,
+					hasUnresolvedReactDom,
+					hasUnresolvedNodeBuiltins,
+				} = parseUnresolvedModules(error);
 
-				if (autoExternals.length > 0) {
-					externals = [...externals, ...autoExternals];
-					esbuildExternals = expandExternalsForEsbuild(externals);
-
+				if (
+					hasUnresolvedNodeBuiltins &&
+					platform === "browser" &&
+					!explicitPlatform
+				) {
+					/**
+					 * Node.js built-in modules failed to resolve during browser bundling. This
+					 * means the package is a Node.js package that wasn't detected by the
+					 * engines-based auto-detection. Retry with platform: "node".
+					 */
+					platform = "node";
 					result = await esbuild.build({
 						...commonBuildOptions,
 						platform,
 						external: esbuildExternals,
 					});
+				} else if (
+					!noExternal &&
+					(hasUnresolvedReact || hasUnresolvedReactDom)
+				) {
+					// Auto-add react and/or react-dom to externals and retry.
+					const autoExternals: string[] = [];
+					if (hasUnresolvedReact && !externals.includes("react")) {
+						autoExternals.push("react");
+					}
+					if (hasUnresolvedReactDom && !externals.includes("react-dom")) {
+						autoExternals.push("react-dom");
+					}
+
+					if (autoExternals.length > 0) {
+						externals = [...externals, ...autoExternals];
+						esbuildExternals = expandExternalsForEsbuild(externals);
+
+						result = await esbuild.build({
+							...commonBuildOptions,
+							platform,
+							external: esbuildExternals,
+						});
+					} else {
+						throw error;
+					}
 				} else {
 					throw error;
 				}
-			} else {
-				throw error;
 			}
+		} catch (error) {
+			/**
+			 * A requested export the package does not have: name the real ones instead
+			 * of passing on esbuild's temp-file error.
+			 */
+			const missingExportError = await getMissingExportError({
+				error,
+				requestedExports: exports,
+				tmpDir,
+				platform,
+				external: esbuildExternals,
+				target,
+			});
+			throw missingExportError ?? error;
 		}
 
 		// Get raw size.
