@@ -128,7 +128,8 @@ const CONTINUING_WORDS = new Set(
  */
 function mayStartStatement(above: string, line: string): boolean {
 	const text = above.trim();
-	const lastWord = text.slice(text.search(/\S+$/)).toLowerCase();
+	// A split, not /\S+$/, which backtracks on every start in a long word.
+	const lastWord = (text.split(/\s/).pop() ?? "").toLowerCase();
 	return (
 		/^[A-Z]/.test(line) &&
 		/[A-Za-z0-9")\]'`]$/.test(text) &&
