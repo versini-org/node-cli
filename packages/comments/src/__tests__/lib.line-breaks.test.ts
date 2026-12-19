@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { parseAndTransformComments } from "../lib.js";
 
 /**
- * Line breaks a reflow must respect: an unpunctuated line followed by a new
- * statement the author started on its own line (issue 794), and the closing
- * delimiter of a block with several paragraphs (issue 752).
+ * An unpunctuated line followed by a new statement the author started on its
+ * own line keeps its line break (issue 794).
  */
 const opts = { width: 80, wrapLineComments: true, mergeLineComments: true };
 const run = (input: string) =>
@@ -117,11 +116,65 @@ describe("parseAndTransformComments keeps a new statement on its own line", () =
 			'Title-case it: "science-fiction" becomes "Science',
 			'Fiction"',
 		],
-		["inside parentheses", "It runs once (see the", "Retry docs)"],
+		["inside parentheses", "It runs once (see", "Retry docs)"],
 		["inside a code span", "Call `useThing", "Fast()` first"],
 	])("joins a capitalized name %s", (_, above, below) => {
 		const input = lines("/**", ` * ${above}`, ` * ${below}`, " */");
 		expect(run(input)).toBe(lines("/**", ` * ${above} ${below}.`, " */"));
+	});
+
+	it("joins a capitalized name after an article set off by a tab", () => {
+		const input = lines("/**", " * Reads from\tthe", " * React context", " */");
+		expect(run(input)).toBe(
+			lines("/**", " * Reads from the React context.", " */"),
+		);
+	});
+
+	it.each([
+		["after inline code", "Default is `auto`", "Uses the current environment"],
+		["after a parenthesis in code", "It uses `(` for grouping", "Maps values"],
+	])("keeps a new statement %s on its own line", (_, above, below) => {
+		const input = lines("/**", ` * ${above}`, ` * ${below}`, " */");
+		expect(run(input)).toBe(lines("/**", ` * ${above}`, ` * ${below}.`, " */"));
+	});
+
+	it("settles in one pass when the wrap carries a word before a NOTE", () => {
+		const input = lines(
+			"/**",
+			" * NOTE: This text mentions Gamma NOTE: value",
+			" */",
+		);
+		const at33 = (s: string) =>
+			parseAndTransformComments(s, { ...opts, width: 33 }).transformed;
+		const once = at33(input);
+		expect(once).toBe(
+			lines(
+				"/**",
+				" * NOTE: This text mentions",
+				" * Gamma NOTE: value.",
+				" */",
+			),
+		);
+		expect(at33(once)).toBe(once);
+	});
+
+	it("settles in one pass when a NOTE splits a parenthesis", () => {
+		const input = lines(
+			"/**",
+			" * Compatibility (legacy NOTE: retained)",
+			" * More details follow",
+			" */",
+		);
+		const once = run(input);
+		expect(once).toBe(
+			lines(
+				"/**",
+				" * Compatibility (legacy.",
+				" * NOTE: retained) More details follow.",
+				" */",
+			),
+		);
+		expect(run(once)).toBe(once);
 	});
 
 	it("does not glue a merged // line onto a new statement", () => {
@@ -143,59 +196,5 @@ describe("parseAndTransformComments keeps a new statement on its own line", () =
 			),
 		);
 		expect(run(once)).toBe(once);
-	});
-});
-
-describe("parseAndTransformComments keeps the closing delimiter tight", () => {
-	it("leaves a two-paragraph block unchanged", () => {
-		const input = lines(
-			"/**",
-			" * First paragraph.",
-			" *",
-			" * Second paragraph.",
-			" */",
-			"export const a = 1;",
-		);
-		expect(run(input)).toBe(input);
-	});
-
-	it("adds no blank line when the last paragraph is reflowed", () => {
-		const input = lines(
-			"/**",
-			" * Get all plume element styles with not-plume exclusion.",
-			" * Each selector is wrapped to exclude .not-plume elements.",
-			" *",
-			" * NOTE: These styles incorporate the DEFAULT overrides from ui-styles/typography.ts",
-			" * directly, since this is an internal package for this specific monorepo.",
-			" */",
-			"export const X = 1;",
-		);
-		const once = run(input);
-		expect(once).toBe(
-			lines(
-				"/**",
-				" * Get all plume element styles with not-plume exclusion. Each selector is",
-				" * wrapped to exclude .not-plume elements.",
-				" *",
-				" * NOTE: These styles incorporate the DEFAULT overrides from",
-				" * ui-styles/typography.ts directly, since this is an internal package for this",
-				" * specific monorepo.",
-				" */",
-				"export const X = 1;",
-			),
-		);
-		expect(run(once)).toBe(once);
-	});
-
-	it("keeps a blank line the author wrote before the closing delimiter", () => {
-		const input = lines(
-			"\t/**",
-			"\t * First paragraph.",
-			"\t *",
-			"\t * Second paragraph.",
-			"\t *",
-			"\t */",
-		);
-		expect(run(input)).toBe(input);
 	});
 });

@@ -121,22 +121,40 @@ const CONTINUING_WORDS = new Set(
 );
 
 /**
- * Whether `line` may start a new statement after `text`, the prose above it
- * (issue 794): `line` starts with a capital letter, and `text` has no closing
- * punctuation, does not end on a continuing word, and leaves no quote,
- * parenthesis or code span open.
+ * Whether `line` may start a new statement after `above`, the line before it
+ * (issue 794): `line` starts with a capital letter, and `above` has no closing
+ * punctuation (code at its end counts as none) and does not end on a continuing
+ * word.
  */
-function mayStartStatement(text: string, line: string): boolean {
-	const lastWord = text.slice(text.lastIndexOf(" ") + 1).toLowerCase();
+function mayStartStatement(above: string, line: string): boolean {
+	const text = above.trim();
+	const lastWord = text.slice(text.search(/\S+$/)).toLowerCase();
 	return (
 		/^[A-Z]/.test(line) &&
-		needsTerminalPunctuation(text) &&
-		!CONTINUING_WORDS.has(lastWord) &&
-		text.split('"').length % 2 === 1 &&
-		text.split("`").length % 2 === 1 &&
-		text.split("(").length === text.split(")").length
+		/[A-Za-z0-9")\]'`]$/.test(text) &&
+		!endsSentence(text) &&
+		!CONTINUING_WORDS.has(lastWord)
 	);
 }
+
+/**
+ * Whether `text` leaves no quote, parenthesis or code span open. Code spans are
+ * dropped first, so a quote or parenthesis inside one counts for nothing.
+ */
+function closesAll(text: string): boolean {
+	const prose = text.replace(/`[^`]*`/g, "");
+	return (
+		!prose.includes("`") &&
+		prose.split('"').length % 2 === 1 &&
+		prose.split("(").length === prose.split(")").length
+	);
+}
+
+/**
+ * The longest paragraph, in characters, that is wrapped again to test a
+ * statement break, so a huge paragraph is not rewrapped once per line.
+ */
+const MAX_BREAK_PARA = 2000;
 
 /**
  * Inline code keeps its whitespace through a reflow. While a text is collapsed
@@ -499,6 +517,8 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 	}
 	const out: string[] = [];
 	let para: string[] = [];
+	// Characters in `para`, counted as they are added (see MAX_BREAK_PARA).
+	let paraChars = 0;
 	// Backtick count of the open code fence, 0 when none.
 	let fence = 0;
 	let example = false;
@@ -573,6 +593,12 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 			out.push(prefix + l);
 		}
 		para = [];
+		paraChars = 0;
+	}
+
+	function addToPara(text: string): void {
+		para.push(text);
+		paraChars += text.length + 1;
 	}
 
 	/**
@@ -580,26 +606,33 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 	 * statement (see mayStartStatement) and its first word would have fit on the
 	 * line above, both as written and once the paragraph is wrapped. The author
 	 * broke the line on purpose, since a wrap only breaks before a word that does
-	 * not fit; the second check keeps the next pass from joining what this one
-	 * splits.
+	 * not fit. Once wrapped, the last line must leave nothing open (closesAll): it
+	 * is the line the next pass sees above the break, so both passes decide alike.
+	 * A line whose first word the wrap carried down, so the rest would not open a
+	 * structure (see wrapWords), is not a new statement either.
 	 */
 	function breakBefore(line: string): void {
-		const word = line.trim().split(" ", 1)[0];
+		const text = line.trim();
+		const word = text.split(/\s/, 1)[0];
 		const above = para[para.length - 1].trim();
 		if (
-			!mayStartStatement(para.map((l) => l.trim()).join(" "), word) ||
-			above.length + 1 + word.length > avail
+			paraChars > MAX_BREAK_PARA ||
+			above.length + 1 + word.length > avail ||
+			!mayStartStatement(above, text) ||
+			opensStructure(text.slice(word.length).trim(), false)
 		) {
 			return;
 		}
 		const wrapped = paraLines(false);
-		if (wrapped[wrapped.length - 1].length + 1 + word.length > avail) {
+		const last = wrapped[wrapped.length - 1];
+		if (last.length + 1 + word.length > avail || !closesAll(last)) {
 			return;
 		}
 		for (const l of wrapped) {
 			out.push(prefix + l);
 		}
 		para = [];
+		paraChars = 0;
 	}
 
 	for (const raw of lines) {
@@ -653,7 +686,7 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 				const noteLine = normalizeNote(trimmed);
 				if (/^NOTE: /.test(noteLine)) {
 					// A NOTE starts a paragraph and runs until the next boundary.
-					para.push(noteLine);
+					addToPara(noteLine);
 				} else {
 					out.push(prefix + noteLine);
 				}
@@ -663,7 +696,7 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 		if (para.length) {
 			breakBefore(trimmed);
 		}
-		para.push(trimmed);
+		addToPara(trimmed);
 	}
 	flush();
 	/**
@@ -891,7 +924,7 @@ function mergedJsDocLines(texts: string[]): string[] {
 						/:$/.test(last) ||
 						(item && list === openList))) ||
 				// The reflow decides whether a new statement starts here.
-				(!heading && mayStartStatement(lines[lines.length - 1].join(" "), text))
+				(!heading && mayStartStatement(last, text))
 			) {
 				const as = item ? "item" : heading ? "heading" : "prose";
 				start(
