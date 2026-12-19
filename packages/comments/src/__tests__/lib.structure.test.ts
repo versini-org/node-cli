@@ -67,8 +67,6 @@ describe("parseAndTransformComments keeps structure", () => {
 				" * NOTE: the cache is shared.",
 				" *",
 				" * Unrelated paragraph about retries.",
-				// A block with several paragraphs keeps a trailing blank line.
-				" *",
 				" */",
 				"bar();",
 			),
@@ -173,7 +171,6 @@ describe("parseAndTransformComments keeps structure", () => {
 				" * ```ts",
 				" * const re = /(?:a|b)+/;",
 				" * ```",
-				" *",
 				" */",
 			),
 		);
@@ -354,7 +351,6 @@ describe("parseAndTransformComments keeps structure", () => {
 				" * - one",
 				" *",
 				" * The limit is 10. The client must not exceed it.",
-				" *",
 				" */",
 				"bar();",
 			),
@@ -376,7 +372,6 @@ describe("parseAndTransformComments keeps structure", () => {
 				" * Intro.",
 				" *",
 				" * indented text.",
-				" *",
 				" */",
 				"bar();",
 			),

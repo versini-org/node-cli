@@ -107,6 +107,38 @@ function normalizeNote(line: string): string {
 }
 
 /**
+ * Words a statement cannot end on: articles, prepositions, conjunctions and
+ * auxiliaries. A capitalized word after one of them is a name ("from the" then
+ * "Playwright config"), not a new statement.
+ */
+const CONTINUING_WORDS = new Set(
+	(
+		"a an the and or nor but of to in on at by for with from into onto via as " +
+		"than that which who whose if when while is are was were be been do does " +
+		"did has have had will would can could should may might must not its " +
+		"their our your his her"
+	).split(" "),
+);
+
+/**
+ * Whether `line` may start a new statement after `text`, the prose above it
+ * (issue 794): `line` starts with a capital letter, and `text` has no closing
+ * punctuation, does not end on a continuing word, and leaves no quote,
+ * parenthesis or code span open.
+ */
+function mayStartStatement(text: string, line: string): boolean {
+	const lastWord = text.slice(text.lastIndexOf(" ") + 1).toLowerCase();
+	return (
+		/^[A-Z]/.test(line) &&
+		needsTerminalPunctuation(text) &&
+		!CONTINUING_WORDS.has(lastWord) &&
+		text.split('"').length % 2 === 1 &&
+		text.split("`").length % 2 === 1 &&
+		text.split("(").length === text.split(")").length
+	);
+}
+
+/**
  * Inline code keeps its whitespace through a reflow. While a text is collapsed
  * and split, the spaces and tabs of its code spans are held as private-use
  * characters (not whitespace, so they neither collapse nor break a line). A
@@ -458,16 +490,12 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 		lines = lines.slice(1);
 	}
 	/**
-	 * Trailing blank handling: keep a single trailing blank only if there are
-	 * multiple paragraphs (i.e., an internal blank separator exists). If the doc
-	 * is a single paragraph, drop the trailing blank to avoid an extra standalone
-	 * '*' line before the closing delimiter.
+	 * The last line holds only the indent of the closing delimiter: drop it, or it
+	 * becomes an extra ' *' line before the closing delimiter (issue 752). A blank
+	 * line the author wrote there is kept.
 	 */
 	if (lines.length > 1 && lines[lines.length - 1].trim() === "") {
-		const internalBlank = lines.slice(0, -1).some((l) => l.trim() === "");
-		if (!internalBlank) {
-			lines = lines.slice(0, -1);
-		}
+		lines = lines.slice(0, -1);
 	}
 	const out: string[] = [];
 	let para: string[] = [];
@@ -502,10 +530,11 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 		return `${indent}/**\n${out.join("\n")}\n${indent} */`;
 	}
 
-	function flush(): void {
-		if (!para.length) {
-			return;
-		}
+	/**
+	 * The wrapped lines of the waiting paragraph. Without `period`, its end is
+	 * left as written, since the next line starts a new statement.
+	 */
+	function paraLines(period: boolean): string[] {
 		// Trimmed first, so code wrapped across lines gets one joining space.
 		const joined = para.map((l) => l.trim()).join(" ");
 		/**
@@ -517,18 +546,58 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 			: protectCodeSpans(joined);
 		let text = (held ?? joined).replace(/\s+/g, " ").trim();
 		text = normalizeNote(text);
-		text = maybeAddPeriod(text);
+		if (period) {
+			text = maybeAddPeriod(text);
+		}
 		const pieces = splitAtNotes(text);
-		for (const piece of pieces) {
+		const wrapped: string[] = [];
+		pieces.forEach((piece, i) => {
 			/**
 			 * Each piece starts its own line, so it gets the NOTE casing and the period
 			 * that the next pass would give it. It is also the paragraph the next pass
 			 * sees, so the hold is decided per piece.
 			 */
-			const next = maybeAddPeriod(normalizeNote(piece));
-			for (const l of wrapCodePiece(next, avail, held !== null)) {
-				out.push(prefix + l);
-			}
+			const note = normalizeNote(piece);
+			const next =
+				period || i < pieces.length - 1 ? maybeAddPeriod(note) : note;
+			wrapped.push(...wrapCodePiece(next, avail, held !== null));
+		});
+		return wrapped;
+	}
+
+	function flush(): void {
+		if (!para.length) {
+			return;
+		}
+		for (const l of paraLines(true)) {
+			out.push(prefix + l);
+		}
+		para = [];
+	}
+
+	/**
+	 * Ends the waiting paragraph without a period when `line` starts a new
+	 * statement (see mayStartStatement) and its first word would have fit on the
+	 * line above, both as written and once the paragraph is wrapped. The author
+	 * broke the line on purpose, since a wrap only breaks before a word that does
+	 * not fit; the second check keeps the next pass from joining what this one
+	 * splits.
+	 */
+	function breakBefore(line: string): void {
+		const word = line.trim().split(" ", 1)[0];
+		const above = para[para.length - 1].trim();
+		if (
+			!mayStartStatement(para.map((l) => l.trim()).join(" "), word) ||
+			above.length + 1 + word.length > avail
+		) {
+			return;
+		}
+		const wrapped = paraLines(false);
+		if (wrapped[wrapped.length - 1].length + 1 + word.length > avail) {
+			return;
+		}
+		for (const l of wrapped) {
+			out.push(prefix + l);
 		}
 		para = [];
 	}
@@ -590,6 +659,9 @@ function buildJsDoc(indent: string, rawBody: string, width: number): string {
 				}
 			}
 			continue;
+		}
+		if (para.length) {
+			breakBefore(trimmed);
 		}
 		para.push(trimmed);
 	}
@@ -769,9 +841,11 @@ function listKind(text: string): string {
  * starts its own line only after a sentence end or a colon, or when it
  * continues the list open since the last blank line or heading (the same kind
  * of item). Otherwise it continues the prose, so a hand-wrapped sentence that
- * reaches "@Injectable" or "10." at the start of a line is not split there. The
- * last prose line ends with a period, as in 1.1.6, which matters when the
- * reflow keeps the block line for line.
+ * reaches "@Injectable" or "10." at the start of a line is not split there. A
+ * capitalized line after an unpunctuated one keeps its own line too, so the
+ * reflow can tell a new statement from a wrapped sentence. The last prose line
+ * ends with a period, as in 1.1.6, which matters when the reflow keeps the
+ * block line for line.
  */
 function mergedJsDocLines(texts: string[]): string[] {
 	const lines: string[][] = [];
@@ -815,7 +889,9 @@ function mergedJsDocLines(texts: string[]): string[] {
 				((item || heading) &&
 					(endsSentence(last) ||
 						/:$/.test(last) ||
-						(item && list === openList)))
+						(item && list === openList))) ||
+				// The reflow decides whether a new statement starts here.
+				(!heading && mayStartStatement(lines[lines.length - 1].join(" "), text))
 			) {
 				const as = item ? "item" : heading ? "heading" : "prose";
 				start(
