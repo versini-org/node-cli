@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.12](https://github.com/versini-org/node-cli/compare/comments-v1.1.11...comments-v1.1.12) (2026-12-19)
+
+
+### Bug Fixes
+
+* **comments:** keep a new statement on its own line and add no blank line before */ ([#795](https://github.com/versini-org/node-cli/issues/795)) ([ae062ff](https://github.com/versini-org/node-cli/commit/ae062ff80b0bec1d0cd8b42e5727babe2b399d30))
+
 ## [1.1.11](https://github.com/versini-org/node-cli/compare/comments-v1.1.10...comments-v1.1.11) (2026-12-18)
 
 
