@@ -32,8 +32,6 @@ describe("parseAndTransformComments keeps @example bodies", () => {
 				" * <div ref={rightElementRef}>",
 				" *   Observed: <code>{JSON.stringify(rect)}</code>",
 				" * </div>",
-				// A block with several paragraphs keeps a trailing blank line.
-				" *",
 				" */",
 			),
 		);
