@@ -4,10 +4,6 @@
 		"swc": true
 	},
 	"compilerOptions": {
-		/** Silence TS6.0 deprecation hard-errors (e.g. esModuleInterop=false)
-		 * that will stop functioning in TS7.0.
-		 */
-		"ignoreDeprecations": "6.0",
 		/** Allow JavaScript files to be imported inside your project,
 		 * instead of just .ts and .tsx files.
 		 */
@@ -25,11 +21,6 @@
 		 * Only output d.ts files and not JavaScript files.
 		 */
 		"emitDeclarationOnly": true,
-		/**
-		 * Emit additional JavaScript to ease support for importing
-		 * CommonJS modules.
-		 */
-		"esModuleInterop": false,
 		/**
 		 * Ensure that each file can be safely transpiled without
 		 * relying on other imports.
