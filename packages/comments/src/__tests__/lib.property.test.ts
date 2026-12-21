@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it } from "vitest";
 import { type ProcessOptions, parseAndTransformComments } from "../lib.js";
 import { realisticSource, realisticWidth } from "./realistic-source.js";
@@ -106,8 +106,8 @@ describe("parseAndTransformComments properties", () => {
 	 * exactly when the output differs from the input. Mutant: `changed: true` in
 	 * parseAndTransformComments; fails after 1 run.
 	 */
-	it("reports changed exactly when the output differs", () => {
-		fc.assert(
+	it("reports changed exactly when the output differs", async () => {
+		await fc.assert(
 			fc.property(source, options, (input, opts) => {
 				const res = parseAndTransformComments(input, opts);
 				return (
@@ -124,8 +124,8 @@ describe("parseAndTransformComments properties", () => {
 	 * `out.push(line)` → `out.push(line.trim())` for non-comment lines in
 	 * wrapLineComments; fails after 8 runs.
 	 */
-	it("never changes code outside comments", () => {
-		fc.assert(
+	it("never changes code outside comments", async () => {
+		await fc.assert(
 			fc.property(source, options, (input, opts) => {
 				return stripComments(run(input, opts)) === stripComments(input);
 			}),
@@ -141,13 +141,13 @@ describe("parseAndTransformComments properties", () => {
 	 * "note:" can still need two passes. Mutants: skip the merge after wrapping
 	 * (fails after 137 runs), disable the wrap guard (red in 9 of 10 runs).
 	 */
-	it("is idempotent on realistic prose", () => {
+	it("is idempotent on realistic prose", async () => {
 		const realisticOptions = fc.record({
 			width: realisticWidth,
 			wrapLineComments: fc.boolean(),
 			mergeLineComments: fc.boolean(),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(realisticSource, realisticOptions, (input, opts) => {
 				const once = run(input, opts);
 				return run(once, opts) === once;
@@ -161,8 +161,8 @@ describe("parseAndTransformComments properties", () => {
 	 * a regex token must survive whole). Mutant: drop the word-boundary check in
 	 * splitAtNotes, so "aNOTE:" splits; fails after 16 runs.
 	 */
-	it("keeps every comment word intact", () => {
-		fc.assert(
+	it("keeps every comment word intact", async () => {
+		await fc.assert(
 			fc.property(source, options, (input, opts) => {
 				return commentWords(run(input, opts)) === commentWords(input);
 			}),
