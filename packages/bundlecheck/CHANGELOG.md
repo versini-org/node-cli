@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.20](https://github.com/versini-org/node-cli/compare/bundlecheck-v2.1.19...bundlecheck-v2.1.20) (2026-12-21)
+
+
+### Bug Fixes
+
+* bump inquirer to 16.0.1 and @inquirer/select to 7.0.1 ([#801](https://github.com/versini-org/node-cli/issues/801)) ([5004c65](https://github.com/versini-org/node-cli/commit/5004c654f9b06f04b63082946b0dfb522818d797))
+
 ## [2.1.19](https://github.com/versini-org/node-cli/compare/bundlecheck-v2.1.18...bundlecheck-v2.1.19) (2026-12-17)
 
 
