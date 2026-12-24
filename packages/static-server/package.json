@@ -33,7 +33,7 @@
 	},
 	"dependencies": {
 		"@fastify/caching": "9.0.7",
-		"@fastify/compress": "9.4.2",
+		"@fastify/compress": "9.4.3",
 		"@fastify/cors": "11.4.3",
 		"@fastify/static": "10.1.12",
 		"@node-cli/logger": "workspace:*",
