@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.32](https://github.com/versini-org/node-cli/compare/static-server-v4.1.31...static-server-v4.1.32) (2026-12-24)
+
+
+### Bug Fixes
+
+* bump non-breaking dependencies to latest ([#804](https://github.com/versini-org/node-cli/issues/804)) ([20a4148](https://github.com/versini-org/node-cli/commit/20a4148199b4e78cc0ccc340d120f964249c7914))
+
 ## [4.1.31](https://github.com/versini-org/node-cli/compare/static-server-v4.1.30...static-server-v4.1.31) (2026-12-20)
 
 
