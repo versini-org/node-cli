@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.3.13](https://github.com/versini-org/node-cli/compare/bundlesize-v5.3.12...bundlesize-v5.3.13) (2026-12-25)
+
+
+### Bug Fixes
+
+* bump non-breaking dependencies to latest ([#806](https://github.com/versini-org/node-cli/issues/806)) ([46aa2e7](https://github.com/versini-org/node-cli/commit/46aa2e701ad6b7341dfa6add2a62fe3ebf38b09a))
+
 ## [5.3.12](https://github.com/versini-org/node-cli/compare/bundlesize-v5.3.11...bundlesize-v5.3.12) (2026-12-24)
 
 
