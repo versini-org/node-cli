@@ -432,9 +432,14 @@ function isLinterDirective(text: string): boolean {
 	);
 }
 
+// A run of dashes can introduce a section title, not a sentence or list item.
+function isVerbatimLineComment(text: string): boolean {
+	return /^\s*-{3,}/.test(text) || isLinterDirective(text);
+}
+
 /**
  * A wrapped line that opens with a list marker, code fence, tag, or NOTE (or,
- * in a // comment, a linter directive) is read as that structure on the next
+ * in a // comment, a directive or section rule) is read as such on the next
  * pass, which changes the comment (a stray period, a fake list item). `line` is
  * the full rest of the text, since a list marker needs words after it.
  */
@@ -444,7 +449,7 @@ function opensStructure(line: string, lineComment: boolean): boolean {
 		isCodeFence(line) ||
 		isTagLine(line) ||
 		/^note:(?: |$)/i.test(line) ||
-		(lineComment && isLinterDirective(line))
+		(lineComment && isVerbatimLineComment(line))
 	);
 }
 
@@ -798,8 +803,8 @@ function wrapLineComments(
 		}
 		/**
 		 * Collect a group of consecutive simple // lines (not triple slash) that are
-		 * eligible to be wrapped/merged. We stop before directive lines, URLs, or
-		 * triple-slash (reference) comments to avoid altering those semantics.
+		 * eligible to be wrapped/merged. Stop before directives, section rules,
+		 * URLs or triple-slash (reference) comments.
 		 */
 		const group: { raw: string; indent: string; body: string }[] = [];
 		let j = i;
@@ -809,8 +814,8 @@ function wrapLineComments(
 				break;
 			}
 			const body = gm[2];
-			if (isLinterDirective(body) || /https?:\/\//.test(body)) {
-				break; // stop group before directives/URLs; process current line normally
+			if (isVerbatimLineComment(body) || /https?:\/\//.test(body)) {
+				break;
 			}
 			group.push({ raw: lines[j], indent: gm[1], body });
 			j++;
@@ -819,7 +824,7 @@ function wrapLineComments(
 			// Single line: existing logic (add period if needed).
 			const indent = m[1];
 			const body = m[3];
-			if (isLinterDirective(body) || /https?:\/\//.test(body)) {
+			if (isVerbatimLineComment(body) || /https?:\/\//.test(body)) {
 				out.push(line);
 				i++;
 				continue;
@@ -987,9 +992,9 @@ function mergeLineCommentGroups(content: string): {
 				if (
 					/license|copyright/i.test(txt) ||
 					/https?:\/\//.test(txt) ||
-					isLinterDirective(txt)
+					isVerbatimLineComment(txt)
 				) {
-					break; // do not merge directive / license groups
+					break;
 				}
 				group.push({ indent: lm[1], text: txt });
 				j++;

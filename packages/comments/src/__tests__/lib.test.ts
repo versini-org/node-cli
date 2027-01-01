@@ -31,6 +31,27 @@ describe("parseAndTransformComments", () => {
 		expect(res.transformed.split(/\n/).length).toBeGreaterThan(1);
 	});
 
+	it("keeps titled section rules verbatim at different wrap widths", () => {
+		const input =
+			"// ---------------------------------------------------------------- the loop";
+		for (const opts of [
+			baseOpts,
+			{ ...baseOpts, width: 80, mergeLineComments: true },
+		]) {
+			expect(parseAndTransformComments(input, opts).changed).toBe(false);
+		}
+	});
+
+	it("formats prose on either side of a section rule separately", () => {
+		const input = "// Set up\n  //  --- the loop\n// Run the loop";
+		const opts = { ...baseOpts, mergeLineComments: true };
+		const { transformed } = parseAndTransformComments(input, opts);
+		expect(transformed).toBe(
+			"// Set up.\n  //  --- the loop\n// Run the loop.",
+		);
+		expect(parseAndTransformComments(transformed, opts).changed).toBe(false);
+	});
+
 	it("merges groups of line comments into jsdoc", () => {
 		const input = [
 			"// first line",
